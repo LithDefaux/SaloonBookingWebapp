@@ -1,0 +1,41 @@
+<svg class="shelf" viewBox="0 0 720 560" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#cfe6df"/></linearGradient>
+    <linearGradient id="oil" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#e9a63c"/><stop offset="1" stop-color="#c47a1c"/></linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#fff"/><stop offset="1" stop-color="#b9c2c6"/></linearGradient>
+    <clipPath id="mir"><circle cx="400" cy="235" r="196"/></clipPath>
+  </defs>
+  <!-- mirror -->
+  <circle cx="414" cy="249" r="214" fill="#e79aa8"/>
+  <circle cx="400" cy="235" r="214" fill="#d0123b"/>
+  <circle cx="400" cy="235" r="196" fill="url(#glass)"/>
+  <g clip-path="url(#mir)" fill="#fff" opacity=".75"><path d="M190 300 420 0h70L190 390zM260 420 560 40h26L286 440z"/></g>
+  <!-- shelf -->
+  <path d="M-3000 470h6000v90h-6000z" fill="#d0123b"/><path d="M-3000 470h6000v14h-6000z" fill="#ee4a68"/><path d="M-3000 528h6000v72h-6000z" fill="#a40c2d"/>
+  <!-- cast shadows -->
+  <path d="M86 470h190l26 14H106zM330 470h330l40 14H350z" fill="#a40c2d" opacity=".55"/>
+  <!-- jar with comb and scissors -->
+  <g transform="rotate(-9 150 300)">
+    <rect x="112" y="120" width="26" height="240" rx="8" fill="#3a0d1c"/>
+    <path d="M138 134h30v8h-30zm0 16h30v8h-30zm0 16h30v8h-30zm0 16h30v8h-30zm0 16h30v8h-30zm0 16h30v8h-30zm0 16h30v8h-30zm0 16h30v8h-30zm0 16h30v8h-30zm0 16h30v8h-30z" fill="#3a0d1c"/>
+    <rect x="116" y="124" width="6" height="230" rx="3" fill="#7a3a4d"/>
+  </g>
+  <g transform="rotate(10 236 300)">
+    <path d="M226 330 214 205l16-4 14 128z" fill="url(#steel)"/><path d="M240 330l14-125-16-4-14 128z" fill="#9aa5aa"/>
+    <g fill="none" stroke="#3a0d1c" stroke-width="13"><ellipse cx="206" cy="166" rx="24" ry="36" transform="rotate(-14 206 166)"/><ellipse cx="262" cy="166" rx="24" ry="36" transform="rotate(14 262 166)"/></g>
+    <circle cx="234" cy="262" r="6" fill="#3a0d1c"/>
+  </g>
+  <path d="M96 318h184l-12 140q-2 12-14 12H122q-12 0-14-12z" fill="#fff"/>
+  <path d="M226 318h54l-12 140q-2 12-14 12h-40q14-70 12-152z" fill="#cfe6df"/>
+  <ellipse cx="188" cy="318" rx="92" ry="13" fill="#9fc7bc"/>
+  <path d="M100 368h176l-3 26H103z" fill="#d0123b"/>
+  <!-- oil bottle -->
+  <path d="M372 250h36v34q34 12 34 50v122q0 14-14 14h-76q-14 0-14-14V334q0-38 34-50z" fill="#fff" opacity=".9"/>
+  <path d="M348 350h84v104q0 6-6 6h-72q-6 0-6-6z" fill="url(#oil)"/>
+  <rect x="366" y="206" width="48" height="50" rx="6" fill="#3a0d1c"/><rect x="372" y="210" width="8" height="42" rx="4" fill="#7a3a4d"/>
+  <rect x="352" y="378" width="76" height="50" fill="#fff"/><path d="M364 394h52v5h-52zm8 12h36v5h-36z" fill="#3a0d1c"/>
+  <!-- polish bottles -->
+  <g id="lac"><path d="M478 372q0-14 14-14h44q14 0 14 14v84q0 14-14 14h-44q-14 0-14-14z" fill="#d0123b"/><path d="M526 358h10q14 0 14 14v84q0 14-14 14h-18q10-50 8-112z" fill="#a40c2d"/><path d="M487 374h9v76h-9z" fill="#ff8ea3"/><path d="M500 236q0-10 10-10h8q10 0 10 10l6 122h-40z" fill="#3a0d1c"/><path d="M505 240h6l-3 112h-6z" fill="#7a3a4d"/></g>
+  <g transform="translate(84 0)"><path d="M478 372q0-14 14-14h44q14 0 14 14v84q0 14-14 14h-44q-14 0-14-14z" fill="#f3b13f"/><path d="M526 358h10q14 0 14 14v84q0 14-14 14h-18q10-50 8-112z" fill="#d18a1f"/><path d="M487 374h9v76h-9z" fill="#ffe0a3"/><path d="M500 236q0-10 10-10h8q10 0 10 10l6 122h-40z" fill="#3a0d1c"/><path d="M505 240h6l-3 112h-6z" fill="#7a3a4d"/></g>
+  <g transform="translate(168 0)"><path d="M478 372q0-14 14-14h44q14 0 14 14v84q0 14-14 14h-44q-14 0-14-14z" fill="#2f8f83"/><path d="M526 358h10q14 0 14 14v84q0 14-14 14h-18q10-50 8-112z" fill="#1f6b62"/><path d="M487 374h9v76h-9z" fill="#9fdcd2"/><path d="M500 236q0-10 10-10h8q10 0 10 10l6 122h-40z" fill="#3a0d1c"/><path d="M505 240h6l-3 112h-6z" fill="#7a3a4d"/></g>
+</svg>

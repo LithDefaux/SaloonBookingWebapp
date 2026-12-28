@@ -1,0 +1,14 @@
+.env
+**/__pycache__
+.pytest_cache/
+.venv/
+**/*.db
+**/*.db-wal
+**/*.db-shm
+secret_key
+data/
+uploads/
+.git
+.env.*
+tests
+README.md

@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% import "_parts.html" as ui with context %}
+{% block title %}Confirm your booking{% endblock %}
+{% block main %}
+<section class="band split">
+  <div class="ticket">
+    <p>{{ service.activity_name }} with {{ service.specialist_name }}</p>
+    <h1>{{ service.name }}</h1>
+    <p class="big">{{ start|day }}<br>{{ start|time }} to {{ end|time }}</p>
+    <p>{{ service.price_cents|money }}{% if service.price_is_placeholder %} (sample price){% endif %}, paid at the salon.</p>
+    <a href="{{ url_for('public.activity', activity_id=service.activity_id, service=service.id, day=(start|local).date()) }}">Pick another time</a>
+  </div>
+  <form method="post" class="form">
+    {{ csrf() }}
+    <input type="hidden" name="service" value="{{ service.id }}"><input type="hidden" name="start" value="{{ start }}">
+    <h2>{{ 'Who is it for?' if on_behalf else 'Your details' }}</h2>
+    {{ ui.problem(error) }}
+    {% if on_behalf %}
+    <fieldset class="radios"><legend class="sr">Who is it for?</legend>
+      <label><input type="radio" name="who" value="client" {{ 'checked' if request.form.get("who", "client") == 'client' }}> A client, by phone or in person</label>
+      <label><input type="radio" name="who" value="me" {{ 'checked' if request.form.get("who") == 'me' }}> Me, with the name and email of my account</label>
+    </fieldset>
+    {% elif not g.user %}
+    <p>Have an account? <a href="{{ url_for('public.login', next=url_for('public.book', service=service.id, start=start)) }}">Log in</a>. You can also book as a guest.</p>
+    {% endif %}
+    <label>Name<input name="name" value="{{ details['name'] if details else '' }}" autocomplete="name" maxlength="100" {{ 'required' if not on_behalf }}></label>
+    <label>Email<input type="email" name="email" value="{{ details['email'] if details else '' }}" autocomplete="email" maxlength="254" {{ 'required' if not on_behalf }} {{ 'readonly' if g.user and not on_behalf }}></label>
+    <label>Phone (optional)<input type="tel" name="phone" value="{{ details['phone'] if details else '' }}" autocomplete="tel" maxlength="40"></label>
+    <label>Anything the specialist should know? (optional)<textarea name="notes" rows="3" maxlength="500">{{ note }}</textarea></label>
+    <button class="button solid">Book {{ start|time }} on {{ start|day }}</button>
+    <p class="fine">{% if locked %}This appointment is less than {{ cutoff }} hours away, so you won't be able to move or cancel it online.{% elif cutoff %}You can move or cancel it until {{ cutoff }} hours before the appointment.{% else %}You can move or cancel it until the appointment starts.{% endif %}</p>
+  </form>
+</section>
+{% endblock %}

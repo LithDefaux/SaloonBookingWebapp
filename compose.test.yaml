@@ -1,0 +1,14 @@
+# A throwaway copy of the site for trying it out: known logins, no real email.
+#   docker compose -f compose.test.yaml up --build
+# Its data is separate from the real site and is gone when the container is removed.
+name: salon-booking-test
+services:
+  web:
+    build: .
+    init: true
+    ports:
+      - "127.0.0.1:${TEST_PORT:-8001}:8000"  # this computer only
+    environment:
+      TEST_MODE: "1"
+      DATABASE_PATH: /tmp/salon-test.db
+      BASE_URL: http://localhost:${TEST_PORT:-8001}

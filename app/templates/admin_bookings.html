@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% import "_parts.html" as ui with context %}
+{% block title %}Bookings{% endblock %}
+{% block main %}
+<section class="band">
+  <h1>Bookings</h1>
+  <form class="filters">
+    <label>From<input type="date" name="from" value="{{ from_day }}"></label>
+    <label>Specialist<select name="staff"><option value="">Everyone</option>{% for u in team %}<option value="{{ u.id }}" {{ 'selected' if u.id == staff_id }}>{{ u.name }}</option>{% endfor %}</select></label>
+    <label>Status<select name="status"><option value="">Any</option>{% for key, label in STATUS_LABELS.items() %}<option value="{{ key }}" {{ 'selected' if key == status }}>{{ label }}</option>{% endfor %}</select></label>
+    <button class="button solid">Show</button></form>
+  {% for day, rows in days.items() %}
+  <h2 class="dayline">{{ day|day }}</h2>
+  <ul class="appts">{% for b in rows %}{{ ui.appointment(b, now, here, True) }}{% endfor %}</ul>
+  {% else %}<p class="empty">No bookings match.</p>{% endfor %}
+  {% if more %}<p>Only the first 200 are shown. Choose a later start date to see more.</p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% import "_parts.html" as ui with context %}
+{% block title %}My bookings{% endblock %}
+{% block main %}
+<section class="band">
+  <h1>My bookings</h1>
+  <ul class="tickets">
+    {% for b in upcoming %}
+    <li class="ticket">
+      <span class="tag {{ b.status }}">{{ STATUS_LABELS[b.status] }}</span>
+      <h2>{{ b.service_name }}</h2>
+      <p class="big">{{ b.start_at|day }}<br>{{ b.start_at|time }} to {{ b.end_at|time }}</p>
+      <p>With {{ b.staff_name }}. {{ b.price_cents|money }}</p>
+      {% if problems[b.id] %}<p class="fine">{{ problems[b.id] }}</p>{% else %}{{ ui.booking_actions(b, None) }}{% endif %}
+    </li>
+    {% else %}
+    <li class="empty">You have no upcoming appointments. <a href="{{ url_for('public.home') }}#services">Book one</a></li>
+    {% endfor %}
+  </ul>
+  {% if past %}
+  <h2>Past and cancelled</h2>
+  <ul class="rows">{% for b in past %}
+    <li><div><strong>{{ b.service_name }}</strong> {{ b.start_at|day }}, {{ b.start_at|time }}</div><span class="tag {{ b.status }}">{{ STATUS_LABELS[b.status] }}</span></li>{% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endblock %}

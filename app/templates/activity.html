@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% import "_parts.html" as ui with context %}
+{% block title %}{{ service.activity_name }}{% endblock %}
+{% block main %}
+<section class="band pink">
+  <h1>{{ service.activity_name }}</h1>
+  <p>Specialist: {{ service.specialist_name }}. Choose a service, then a free time.</p>
+  <nav class="choices" aria-label="Service">
+    {% for s in services %}
+    <a href="{{ url_for('public.activity', activity_id=s.activity_id, service=s.id) }}" {% if s.id == service.id %}aria-current="true"{% endif %}>
+      <b>{{ s.name }}</b><span>{{ s.duration_minutes|minutes }}, {{ s.price_cents|money }}{% if s.price_is_placeholder %} (sample price){% endif %}</span></a>
+    {% endfor %}
+  </nav>
+</section>
+<section class="band">
+  {{ ui.problem(alert) }}
+  {{ ui.timetable(week, 'public.activity', {'activity_id': service.activity_id, 'service': service.id}, 'public.book', {'service': service.id}) }}
+</section>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Book an appointment{% endblock %}
+{% block main %}
+<section class="hero">
+  <div class="herotext">
+    <h1>Choose a specialist, pick a time</h1>
+    <p>Every specialist keeps their own timetable. The free times are live, and you can book without an account.</p>
+    <p class="actions">
+      {% for a in activities %}<a class="button {{ 'solid' if loop.first }}" href="{{ url_for('public.activity', activity_id=a.row.id) }}">{{ a.row.name }}</a>{% endfor %}
+    </p>
+  </div>
+  {% include "_shelf.svg" %}
+</section>
+<div id="services">
+{% for a in activities %}
+<section class="activity c{{ loop.index0 % 3 }}">
+  <div>
+    <h2>{{ a.row.name }}</h2>
+    <p>{{ a.row.specialist_name }}{% if a.days %}, {{ a.days }}{% endif %}</p>
+    {% if a.next %}
+    <h3>Next free for {{ a.quickest.name|lower }}</h3>
+    <ul class="next">
+      {% for start in a.next %}<li><a href="{{ url_for('public.book', service=a.quickest.id, start=iso(start)) }}"><b>{{ start|time }}</b> {{ start|day }}</a></li>{% endfor %}
+    </ul>
+    {% else %}<p>No free times right now.</p>{% endif %}
+  </div>
+  <ul class="menu">
+    {% for s in a.services %}
+    <li>
+      <div><h3>{{ s.name }}</h3><p>{{ s.description }}</p></div>
+      <p class="price"><b>{{ s.price_cents|money }}</b>{% if s.price_is_placeholder %}<small>Sample price</small>{% endif %}</p>
+      <p>{{ s.duration_minutes|minutes }}</p>
+      <a class="button solid" href="{{ url_for('public.activity', activity_id=a.row.id, service=s.id) }}">See times<span class="sr"> for {{ s.name }}</span></a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% else %}<p class="empty">There is nothing to book yet.</p>{% endfor %}
+</div>
+{% endblock %}

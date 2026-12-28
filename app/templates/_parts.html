@@ -1,0 +1,92 @@
+{% macro problem(error, affected=None) %}
+{% if error %}<p class="notice bad" role="alert">{{ error }}</p>{% endif %}
+{% if affected %}
+<section class="notice bad" role="alert">
+  <h2>Nothing was saved. {{ affected|length }} upcoming {{ 'booking is' if affected|length == 1 else 'bookings are' }} in the way.</h2>
+  <p>Move or cancel {{ 'it' if affected|length == 1 else 'them' }} first, then save again. Each customer gets an email.</p>
+  <ul class="rows">
+    {% for b in affected %}
+    <li>
+      <div><strong>{{ b.start_at|day }}, {{ b.start_at|time }}</strong> {{ b.service_name }} for {{ b.customer_name }} with {{ b.staff_name }}</div>
+      {{ booking_actions(b, None) }}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endmacro %}
+
+{% macro booking_actions(b, back) %}
+<div class="actions">
+  <a class="button small" href="{{ url_for('public.reschedule', booking_id=b.id, back=back) }}">Reschedule</a>
+  <details class="confirm"><summary class="button small">Cancel</summary>
+    <form method="post" action="{{ url_for('public.cancel', booking_id=b.id) }}">{{ csrf() }}
+      {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+      <button class="button small danger">Yes, cancel this booking</button></form>
+  </details>
+</div>
+{% endmacro %}
+
+{% macro status_button(b, status, label, back) %}
+<form method="post" action="{{ url_for('staff.set_status', booking_id=b.id) }}">{{ csrf() }}
+  <input type="hidden" name="back" value="{{ back }}"><button class="button small" name="status" value="{{ status }}">{{ label }}</button></form>
+{% endmacro %}
+
+{% macro appointment(b, now, back, show_staff=False) %}
+<li class="appt {{ b.status }}">
+  <div class="when">{{ b.start_at|time }}<small>to {{ b.end_at|time }}</small></div>
+  <div class="what">
+    <strong>{{ b.customer_name }}</strong>
+    <span>{{ b.service_name }}{% if show_staff %} with {{ b.staff_name }}{% endif %}, {{ b.price_cents|money }}</span>
+    <span><a href="mailto:{{ b.customer_email }}">{{ b.customer_email }}</a>{% if b.customer_phone %}, <a href="tel:{{ b.customer_phone }}">{{ b.customer_phone }}</a>{% endif %}</span>
+    {% if b.notes %}<span class="note">“{{ b.notes }}”</span>{% endif %}
+  </div>
+  <div>
+    <span class="tag {{ b.status }}">{{ STATUS_LABELS[b.status] }}</span>
+    {% if b.status in ('pending', 'confirmed') %}
+    <div class="actions">
+      {% if b.status == 'pending' %}{{ status_button(b, 'confirmed', 'Confirm', back) }}{% endif %}
+      {% if b.end_at <= now %}{{ status_button(b, 'completed', 'Completed', back) }}{% endif %}
+      {% if b.start_at <= now %}{{ status_button(b, 'no_show', 'No-show', back) }}{% endif %}
+    </div>
+    {% if b.end_at > now %}{{ booking_actions(b, back) }}{% endif %}
+    {% endif %}
+  </div>
+</li>
+{% endmacro %}
+
+{# The weekly timetable. nav_endpoint and nav_args rebuild this page for another
+   day; slot_endpoint and slot_args open one time. #}
+{% macro timetable(week, nav_endpoint, nav_args, slot_endpoint, slot_args) %}
+<div class="weeknav">
+  <h2>{{ week.days[0].date|day }} to {{ week.days[6].date|day }}</h2>
+  <div class="actions">
+    {% if week.previous %}<a class="button small" href="{{ url_for(nav_endpoint, day=week.previous, **nav_args) }}">Earlier</a>{% endif %}
+    {% if week.next %}<a class="button small" href="{{ url_for(nav_endpoint, day=week.next, **nav_args) }}">Later</a>{% endif %}
+  </div>
+</div>
+{% if week.hours %}
+<div class="week" style="--rows: {{ week.hours|length }}">
+  {% for hour in week.hours %}<div class="hour" aria-hidden="true" style="grid-row: {{ loop.index + 1 }}">{{ '%02d:00'|format(hour) }}</div>{% endfor %}
+  {% for d in week.days %}
+  {% set column = loop.index + 1 %}
+  {% set sel = 'sel' if d.date == week.selected else '' %}
+  <a class="dayhead {{ sel }} {{ 'none' if not d.free }}" style="--col: {{ column }}" href="{{ url_for(nav_endpoint, day=d.date, **nav_args) }}">
+    <span>{{ DAYS[loop.index0][:3] }}</span> <b>{{ d.date.day }}</b> <small>{{ d.free ~ ' free' if d.free else ('Full' if d.hours else 'Closed') }}</small></a>
+  {% if not d.hours %}<div class="off {{ sel }}" style="--col: {{ column }}"><span>Not working</span></div>{% endif %}
+  {% for hour in week.hours if d.hours %}
+  <div class="cell {{ sel }} {{ 'rest' if hour not in d.hours }}" style="--col: {{ column }}; --row: {{ week.hours.index(hour) + 2 }}">
+    {% for start, label, free in d.hours.get(hour, []) %}
+    {% if free %}<a class="slot" href="{{ url_for(slot_endpoint, start=start, **slot_args) }}" aria-label="{{ d.date|day }} at {{ label }}, free">{{ label }}</a>
+    {% else %}<span class="slot taken"><span class="sr">Unavailable: </span>{{ label }}</span>{% endif %}
+    {% endfor %}
+  </div>
+  {% endfor %}
+  {% endfor %}
+</div>
+<p class="key"><span class="slot">09:00</span> Free to book <span class="slot taken">09:15</span> Unavailable</p>
+{% else %}
+<p class="empty">No working hours this week. {% if week.first_free %}<a href="{{ url_for(nav_endpoint, **nav_args) }}">Go to the next free day</a>{% endif %}</p>
+{% endif %}
+{% if not week.first_free %}<p class="notice bad">There are no free times for this service within the next {{ g.settings.booking_horizon_days }} days.</p>{% endif %}
+{% endmacro %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Test inbox{% endblock %}
+{% block main %}
+<section class="band">
+  <h1>Test inbox</h1>
+  <p>Every email the site would send lands here, whoever it is addressed to. Nothing leaves this computer.</p>
+  {% for email in emails %}
+  <article class="panel">
+    <h2>{{ email.subject }}</h2>
+    <p class="fine">To {{ email.recipient }}, {{ email.sent_at|day }} at {{ email.sent_at|time }}</p>
+    <div class="mail">{{ email.body|urlize }}</div>
+  </article>
+  {% else %}
+  <p class="empty">No emails yet. Book, move or cancel an appointment and its email shows up here.</p>
+  {% endfor %}
+</section>
+{% endblock %}

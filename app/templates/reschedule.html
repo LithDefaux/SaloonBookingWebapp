@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% import "_parts.html" as ui with context %}
+{% block title %}Move an appointment{% endblock %}
+{% block main %}
+<section class="band pink">
+  <h1>Move an appointment</h1>
+  <p>{{ booking.service_name }} with {{ booking.staff_name }} for {{ booking.customer_name }}. It is now on {{ booking.start_at|day }}, {{ booking.start_at|time }}.</p>
+  {% if start %}
+  <form method="post" class="actions">{{ csrf() }}<input type="hidden" name="start" value="{{ start }}">
+    {% if page_args.back %}<input type="hidden" name="back" value="{{ page_args.back }}">{% endif %}
+    <button class="button solid">Move it to {{ start|day }}, {{ start|time }}</button></form>
+  {% endif %}
+  <p><a href="{{ back_url }}">Keep the current time</a></p>
+</section>
+<section class="band">
+  {{ ui.problem(alert) }}
+  {{ ui.timetable(week, request.endpoint, page_args, request.endpoint, page_args) }}
+</section>
+{% endblock %}

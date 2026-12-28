@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% import "_parts.html" as ui with context %}
+{% block title %}Settings and holidays{% endblock %}
+{% block main %}
+<section class="band">
+  <h1>Settings</h1>
+  {{ ui.problem(error, affected) }}
+  <form method="post" action="{{ url_for('admin.save_settings_form') }}">{{ csrf() }}
+    <div class="grid">
+      <label class="wide">Salon name<input name="salon_name" value="{{ values.salon_name }}" maxlength="60" required></label>
+      <label class="wide">Timezone<input name="timezone" value="{{ values.timezone }}" required></label>
+      <label>Currency<input name="currency" value="{{ values.currency }}" maxlength="5" required></label>
+      <label>Cancellation cutoff (hours)<input type="number" name="cancellation_cutoff_hours" value="{{ values.cancellation_cutoff_hours }}" min="0" max="720" required></label>
+      <label>Start times every (minutes)<input type="number" name="slot_step_minutes" value="{{ values.slot_step_minutes }}" min="5" max="120" required></label>
+      <label>Book ahead (days)<input type="number" name="booking_horizon_days" value="{{ values.booking_horizon_days }}" min="1" max="365" required></label>
+      <label class="check full"><input type="checkbox" name="auto_confirm" {{ 'checked' if values.auto_confirm }}> Confirm new bookings automatically</label>
+    </div>
+    <h2>Opening hours</h2>
+    <p>Leave a day empty when the salon is closed.</p>
+    <div class="hours">{% for hours in values.business_hours %}{% set day = loop.index0 %}
+      <fieldset><legend>{{ DAYS[day] }}</legend><span class="period"><input type="time" name="open{{ day }}" value="{{ hours[0] if hours }}" aria-label="{{ DAYS[day] }} opens"> to <input type="time" name="close{{ day }}" value="{{ hours[1] if hours }}" aria-label="{{ DAYS[day] }} closes"></span></fieldset>{% endfor %}</div>
+    <button class="button solid">Save settings</button>
+  </form>
+</section>
+<section class="band mint">
+  <h2>Salon holidays</h2>
+  <div class="split">
+    <form method="post" action="{{ url_for('admin.add_holiday') }}" class="form">{{ csrf() }}
+      <label>First day<input type="date" name="first" value="{{ holiday.first }}" required></label>
+      <label>Last day (optional)<input type="date" name="last" value="{{ holiday.last }}"></label>
+      <label>Reason (optional)<input name="reason" value="{{ holiday.reason }}" maxlength="200"></label>
+      <button class="button solid">Close the salon</button></form>
+    <ul class="rows">{% for h in holidays %}
+      <li><div>{% set first, last = h.start_at|day, h.end_at|last_day|day %}<strong>{{ first }}{% if last != first %} to {{ last }}{% endif %}</strong>{% if h.reason %}<br>{{ h.reason }}{% endif %}</div>
+      <form method="post" action="{{ url_for('admin.delete_holiday', holiday_id=h.id) }}">{{ csrf() }}<button class="button small">Remove</button></form></li>
+      {% else %}<li>No holidays planned.</li>{% endfor %}</ul>
+  </div>
+</section>
+{% endblock %}
