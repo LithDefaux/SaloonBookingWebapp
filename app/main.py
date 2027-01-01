@@ -6,11 +6,31 @@ from datetime import timedelta
 
 from flask import Flask, g, render_template, request
 from markupsafe import Markup
-from werkzeug.exceptions import HTTPException
+from werkzeug.exceptions import HTTPException, NotFound
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from . import admin, auth, clock, db, public, staff, testsite, web
-from .bookings import BookingError
+from . import bootstrap
+from .services.bookings import admin_routes as bookings_admin
+from .services.bookings import routes as bookings
+from .services.bookings.service import BookingError
+from .services.catalog import admin_routes as catalog_admin
+from .services.catalog import routes as catalog
+from .services.identity import access
+from .services.identity import admin_routes as identity_admin
+from .services.identity import routes as identity
+from .services.notifications import mail
+from .services.scheduling import routes as scheduling
+from .services.settings import routes as settings
+from .services.settings.service import get_settings, is_new_site
+from .shared import booking_status, clock, db, formatting, security
+from .shared.errors import NotFoundError
+from .testsite import data as testsite
+from .testsite import inbox
+
+BLUEPRINTS = (
+    catalog.bp, bookings.bp, identity.bp, scheduling.bp,
+    bookings_admin.admin_bp, catalog_admin.admin_bp, identity_admin.admin_bp, settings.admin_bp,
+)
 
 
 def _secret_key(data_dir):
@@ -36,7 +56,7 @@ def create_app(**overrides):
     test_mode = os.environ.get("TEST_MODE") == "1"
     if test_mode:
         testsite.check_address(base_url)
-    db.initialise(database, auth.hash_password, testsite.fill if test_mode else None)
+    bootstrap.initialise(database, testsite.fill if test_mode else None)
     app.config.update(
         DATABASE=database,
         BASE_URL=base_url,
@@ -48,6 +68,7 @@ def create_app(**overrides):
         MAX_CONTENT_LENGTH=256 * 1024,
         RATE_LIMITS=not test_mode,
         TEST_MODE=test_mode,
+        SEND_EMAIL=inbox.keep_email if test_mode else mail.send,
     )
     app.config.update(overrides)
     if os.environ.get("TRUST_PROXY") == "1":
@@ -58,9 +79,9 @@ def create_app(**overrides):
         if request.endpoint in ("static", "healthz"):
             return
         g.db = db.connect(app.config["DATABASE"])
-        g.settings = db.get_settings(g.db)
-        auth.load_user()
-        auth.check_csrf()
+        g.settings = get_settings(g.db)
+        access.load_user()
+        security.check_csrf()
 
     @app.teardown_request
     def close_request(_error):
@@ -84,7 +105,7 @@ def create_app(**overrides):
     def healthz():
         connection = db.connect(app.config["DATABASE"])
         try:
-            connection.execute("SELECT 1 FROM business_settings").fetchone()
+            is_new_site(connection)
         finally:
             connection.close()
         return "ok"
@@ -105,22 +126,26 @@ def create_app(**overrides):
         template = "error.html" if ready else "error_plain.html"
         return render_template(template, title=title, detail=detail), error.code
 
+    @app.errorhandler(NotFoundError)
+    def not_found(_error):
+        return http_error(NotFound())
+
     @app.errorhandler(BookingError)
     def booking_error(error):
         return render_template("error.html", title="That didn't work", detail=error.message), error.status
 
     def csrf_field():
-        return Markup('<input type="hidden" name="csrf" value="{}">').format(auth.csrf_token())
+        return Markup('<input type="hidden" name="csrf" value="{}">').format(security.csrf_token())
 
-    app.jinja_env.globals.update(csrf=csrf_field, iso=clock.iso, DAYS=web.DAYS, STATUS_LABELS=web.STATUS_LABELS)
+    app.jinja_env.globals.update(csrf=csrf_field, iso=clock.iso, DAYS=formatting.DAYS,
+                                 STATUS_LABELS=booking_status.LABELS)
     app.jinja_env.filters.update(
-        day=web.fmt_day, time=web.fmt_time, money=web.fmt_money, minutes=web.fmt_minutes, local=web.local,
-        last_day=web.last_day,
+        day=formatting.fmt_day, time=formatting.fmt_time, money=formatting.fmt_money, minutes=formatting.fmt_minutes, local=formatting.local,
+        last_day=formatting.last_day,
     )
-    app.register_blueprint(public.bp)
-    app.register_blueprint(staff.bp)
-    app.register_blueprint(admin.bp)
+    for blueprint in BLUEPRINTS:
+        app.register_blueprint(blueprint)
     if test_mode:
-        app.register_blueprint(testsite.bp)
+        app.register_blueprint(inbox.bp)
         app.jinja_env.globals.update(TEST_ACCOUNTS=testsite.ACCOUNTS, TEST_PASSWORD=testsite.PASSWORD)
     return app

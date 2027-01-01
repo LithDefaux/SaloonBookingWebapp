@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% import "_parts.html" as ui with context %}
+{% block title %}Activities and services{% endblock %}
+{% macro service_form(s, activity_id) %}
+<form method="post" action="{{ url_for('catalog_admin.save_service') }}" class="grid">{{ csrf() }}
+  {% if s %}<input type="hidden" name="id" value="{{ s.id }}">{% else %}<input type="hidden" name="activity_id" value="{{ activity_id }}">{% endif %}
+  <label class="wide">Name<input name="name" value="{{ s.name if s }}" maxlength="80" required></label>
+  <label>Minutes<input type="number" name="duration_minutes" value="{{ s.duration_minutes if s else 45 }}" min="5" max="720" required></label>
+  <label>Buffer after<input type="number" name="buffer_minutes" value="{{ s.buffer_minutes if s else 10 }}" min="0" max="240" required></label>
+  <label>Price ({{ g.settings.currency }})<input name="price" inputmode="decimal" value="{{ '%.2f'|format(s.price_cents / 100) if s }}" required></label>
+  <label class="full">Description<input name="description" value="{{ s.description if s }}" maxlength="300"></label>
+  <div class="full actions">
+    {% if s %}<label class="check"><input type="checkbox" name="is_active" {{ 'checked' if s.is_active }}> Bookable</label>
+    {% if s.price_is_placeholder %}<label class="check"><input type="checkbox" name="price_is_placeholder" checked> Sample price (untick if it is correct)</label>{% endif %}{% endif %}
+    <button class="button small solid">{{ 'Save' if s else 'Add service' }}</button></div>
+</form>
+{% endmacro %}
+{% macro specialist_select(selected, activity_id) %}
+<select name="specialist_id" required>{% for u in team if u.activity_id is none or u.id == selected %}<option value="{{ u.id }}" {{ 'selected' if u.id == selected }}>{{ u.name }}</option>{% endfor %}</select>
+{% endmacro %}
+{% block main %}
+<section class="band">
+  <h1>Activities and services</h1>
+  {{ ui.problem(error, affected) }}
+  {% for a in activities %}
+  <article class="panel {{ '' if a.is_active else 'inactive' }}">
+    <h2>{{ a.name }}{% if not a.is_active %} (hidden){% endif %}</h2>
+    <form method="post" action="{{ url_for('catalog_admin.save_activity') }}" class="filters">{{ csrf() }}<input type="hidden" name="id" value="{{ a.id }}">
+      <label>Activity<input name="name" value="{{ a.name }}" maxlength="80" required></label>
+      <label>Specialist{{ specialist_select(a.specialist_id) }}</label>
+      <label class="check"><input type="checkbox" name="is_active" {{ 'checked' if a.is_active }}> Visible to customers</label>
+      <button class="button small">Save</button>
+      <a href="{{ url_for('scheduling.schedule', staff=a.specialist_id) }}#timetable">Edit timetable</a></form>
+    {% for s in services.get(a.id, []) %}<details {{ 'class=inactive' if not s.is_active }}><summary><b>{{ s.name }}</b> {{ s.duration_minutes|minutes }} plus {{ s.buffer_minutes }} min buffer, {{ s.price_cents|money }}{{ ' (sample price)' if s.price_is_placeholder }}{{ ' (not bookable)' if not s.is_active }}</summary>{{ service_form(s) }}</details>{% endfor %}
+    <details><summary>Add a service</summary>{{ service_form(None, a.id) }}</details>
+  </article>
+  {% endfor %}
+</section>
+<section class="band mint">
+  <h2>Add an activity</h2>
+  {% if team|selectattr('activity_id', 'none')|list %}
+  <p>Afterwards, add its services here and set the specialist's timetable. It appears on the site once it has a service.</p>
+  <form method="post" action="{{ url_for('catalog_admin.save_activity') }}" class="filters">{{ csrf() }}
+    <label>Activity<input name="name" maxlength="80" required></label>
+    <label>Specialist{{ specialist_select(None) }}</label><button class="button solid">Add activity</button></form>
+  {% else %}<p>Each activity needs its own specialist, and everyone on the team already has one. <a href="{{ url_for('identity_admin.team') }}">Add the new specialist first</a>.</p>{% endif %}
+</section>
+{% endblock %}

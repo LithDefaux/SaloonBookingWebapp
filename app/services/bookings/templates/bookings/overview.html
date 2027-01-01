@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% import "_parts.html" as ui with context %}
+{% block title %}Admin{% endblock %}
+{% block main %}
+<section class="band">
+  <h1>Today, {{ now|day }}</h1>
+  {% if pending %}<p class="notice"><strong>{{ pending }} {{ 'booking waits' if pending == 1 else 'bookings wait' }} for confirmation.</strong> <a href="{{ url_for('bookings_admin.all_bookings', status='pending') }}">Review</a></p>{% endif %}
+  {% if placeholders %}<p class="notice"><strong>{{ placeholders }} {{ 'service still has a sample price' if placeholders == 1 else 'services still have sample prices' }}.</strong> <a href="{{ url_for('catalog_admin.activities') }}">Set your real prices</a></p>{% endif %}
+  {% if no_login %}<p class="notice"><strong>No password yet: {{ no_login|map(attribute='name')|join(', ') }}.</strong> They can't log in until you set one. <a href="{{ url_for('identity_admin.team') }}">Open the team page</a></p>{% endif %}
+  <ul class="appts">{% for b in today %}{{ ui.appointment(b, now, url_for('bookings_admin.overview'), True) }}{% else %}<li class="empty">No appointments today.</li>{% endfor %}</ul>
+  <p><a href="{{ url_for('bookings_admin.all_bookings') }}">All upcoming bookings ({{ upcoming }})</a></p>
+</section>
+{% endblock %}

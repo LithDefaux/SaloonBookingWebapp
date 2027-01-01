@@ -7,9 +7,13 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from app import bookings, clock, db, scheduling, testsite
-from app.auth import hash_password
 from app.main import create_app
+from app.services.catalog import service as catalog
+from app.services.identity.service import hash_password
+from app.services.scheduling import service as scheduling
+from app.services.settings import service as settings_service
+from app.shared import clock, db
+from app.testsite import data as testsite
 
 TZ = ZoneInfo("Europe/Bucharest")
 NOW = datetime(2027, 1, 4, 8, 0, tzinfo=TZ)  # a Monday
@@ -72,8 +76,8 @@ def at(day, hhmm, month=1, year=2027):
 
 
 def free(con, service, day, month=1, year=2027):
-    settings = db.get_settings(con)
-    row = bookings.get_service(con, service)
+    settings = settings_service.get_settings(con)
+    row = catalog.get_service(con, service)
     _, slots = scheduling.day_slots(con, settings, row, datetime(year, month, day).date())
     return [s.astimezone(TZ).strftime("%H:%M") for s in slots]
 
@@ -102,9 +106,9 @@ def test_breaks_and_closing_time(con):
 
 
 def test_business_hours_limit_the_timetable(con):
-    settings = db.get_settings(con)
+    settings = settings_service.get_settings(con)
     settings["business_hours"][1] = ["10:00", "12:00"]
-    db.save_settings(con, settings)
+    settings_service.save_settings(con, settings)
     slots = free(con, HAIRCUT, 5)
     assert (slots[0], slots[-1]) == ("10:00", "11:00")
 
@@ -159,9 +163,9 @@ def test_skipped_and_repeated_local_times():
 
 def test_night_window_skips_missing_hour(con, now):
     now["now"] = datetime(2027, 3, 26, 8, 0, tzinfo=TZ)
-    settings = db.get_settings(con)
+    settings = settings_service.get_settings(con)
     settings["business_hours"][6] = ["02:00", "06:00"]
-    db.save_settings(con, settings)
+    settings_service.save_settings(con, settings)
     con.execute("INSERT INTO availability_rules (staff_id, day_of_week, start_time, end_time) VALUES (1, 6, '02:00', '06:00')")
     slots = free(con, HAIRCUT, 28, month=3)
     assert "02:45" in slots and "04:00" in slots and not [s for s in slots if s.startswith("03")]
@@ -357,7 +361,7 @@ def test_restart_keeps_data_and_one_admin(app, con):
 
 
 def test_pending_when_auto_confirm_is_off(app, con):
-    db.save_settings(con, {"auto_confirm": False})
+    settings_service.save_settings(con, {"auto_confirm": False})
     guest_link(app, HAIRCUT, at(6, "10:00"))
     assert rows(con)[0]["status"] == "pending" and "10:00" not in free(con, HAIRCUT, 6)
     Browser(app, "hair@salon.example").post("/staff/bookings/1/status", status="confirmed")
@@ -425,7 +429,7 @@ def test_real_and_test_sites_refuse_each_others_database(app, test_site, monkeyp
 # --- found while trying the site out ---------------------------------------
 
 def test_moving_a_booking_says_when_it_needs_confirming_again(app, con, capsys):
-    db.save_settings(con, {"auto_confirm": False})
+    settings_service.save_settings(con, {"auto_confirm": False})
     link, stylist = guest_link(app, HAIRCUT, at(6, "10:00")), Browser(app, "hair@salon.example")
     capsys.readouterr()
     stylist.post("/staff/bookings/1/status", status="confirmed")
@@ -463,5 +467,5 @@ def test_holiday_dates_and_zero_cutoff_read_naturally(app, con):
     text = admin.get("/admin/settings").text
     assert "<strong>Wednesday 13 January to Thursday 14 January</strong>" in text
     assert "<strong>Wednesday 20 January</strong>" in text
-    db.save_settings(con, {"cancellation_cutoff_hours": 0})
+    settings_service.save_settings(con, {"cancellation_cutoff_hours": 0})
     assert "until the appointment starts." in Browser(app).get(guest_link(app, HAIRCUT, at(6, "10:00"))).text

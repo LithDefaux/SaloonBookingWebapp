@@ -12,7 +12,7 @@ import tempfile
 from werkzeug.serving import run_simple
 
 from app.main import create_app
-from app.testsite import ACCOUNTS, PASSWORD
+from app.testsite.data import ACCOUNTS, PASSWORD
 
 
 def main():

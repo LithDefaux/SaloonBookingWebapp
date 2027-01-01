@@ -55,12 +55,42 @@ There is no "forgot password" page yet.
 
 ## Where things are
 
-| File | Purpose |
+The site is a **modular monolith**: one app and one database, split by business capability (domain partitioning).
+
+| Folder in `app/services/` | Responsibility | Tables it owns |
+| :--- | :--- | :--- |
+| `identity` | Accounts, login, roles, the team | `users` |
+| `catalog` | Activities and services, home page | `activities`, `services` |
+| `scheduling` | Working hours, time off, holidays, which times are free | `availability_rules`, `time_off` |
+| `bookings` | Booking, moving, cancelling, double-booking checks | `bookings` |
+| `notifications` | Messages to customers | none |
+| `settings` | Salon name, opening hours, booking rules | `business_settings` |
+
+Inside each service the code is layered, and each layer uses only the one below it:
+
+| File | Layer |
 | :--- | :--- |
-| `app/scheduling.py` | Which times are free |
-| `app/bookings.py` | Booking, moving, cancelling, double-booking checks |
-| `app/db.py` | Schema, starting data |
-| `app/testsite.py` | Test logins, sample bookings and test inbox |
-| `app/public.py`, `staff.py`, `admin.py` | Pages for each audience |
+| `routes.py`, `admin_routes.py`, `templates/` | Presentation: reads forms, shows pages |
+| `service.py` | Business rules, and the only way in for other services |
+| `repository.py` | Data access: the service's tables and all its SQL |
+
+The rest of `app/`:
+
+| Path | Purpose |
+| :--- | :--- |
+| `main.py` | Builds the app and connects the services |
+| `bootstrap.py` | Creates tables, starting data and the first admin |
+| `shared/` | Used by every service: time, database connection, forms, formatting, security |
+| `templates/`, `static/` | Page layout, shared page parts, styles and fonts |
+| `testsite/` | Test logins, sample bookings and test inbox |
+
+### Design choices
+
+- **Monolith, not microservices.** A booking checks and writes in one ACID transaction, which is what prevents double booking. Separate databases would need a saga for that.
+- **No circular dependencies.** `bookings` uses `catalog`, `scheduling` and `settings`, never the other way round. When `catalog` or `identity` must check for bookings first, the page passes that check in (dependency inversion).
+- **Shared database, with exceptions.** Repositories may join other services' tables to read names. `scheduling` also reads taken times from `bookings`. Only the owner writes to a table.
+- **Replaceable email.** `main.py` chooses real email or the test inbox; `notifications` doesn't know which.
+
+`tests/test_architecture.py` fails when code breaks the layering or adds a circular dependency.
 
 Two columns go beyond the original blueprint: `bookings.price_cents` keeps the price agreed at booking time, and `services.price_is_placeholder` marks sample prices. `rate_events` counts attempts for rate limiting.

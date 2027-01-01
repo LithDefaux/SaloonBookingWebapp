@@ -18,9 +18,9 @@
 
 {% macro booking_actions(b, back) %}
 <div class="actions">
-  <a class="button small" href="{{ url_for('public.reschedule', booking_id=b.id, back=back) }}">Reschedule</a>
+  <a class="button small" href="{{ url_for('bookings.reschedule', booking_id=b.id, back=back) }}">Reschedule</a>
   <details class="confirm"><summary class="button small">Cancel</summary>
-    <form method="post" action="{{ url_for('public.cancel', booking_id=b.id) }}">{{ csrf() }}
+    <form method="post" action="{{ url_for('bookings.cancel', booking_id=b.id) }}">{{ csrf() }}
       {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
       <button class="button small danger">Yes, cancel this booking</button></form>
   </details>
@@ -28,7 +28,7 @@
 {% endmacro %}
 
 {% macro status_button(b, status, label, back) %}
-<form method="post" action="{{ url_for('staff.set_status', booking_id=b.id) }}">{{ csrf() }}
+<form method="post" action="{{ url_for('bookings.set_status', booking_id=b.id) }}">{{ csrf() }}
   <input type="hidden" name="back" value="{{ back }}"><button class="button small" name="status" value="{{ status }}">{{ label }}</button></form>
 {% endmacro %}
 
